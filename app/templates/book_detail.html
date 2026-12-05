@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} – Thư Viện{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static',filename='circulation.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='book_sample.css') }}">{% endblock %}
+{% block content %}
+<a href="/catalog" class="back-link">← Về kho sách</a>
+<section class="card book-detail"><div class="detail-cover">{% if book.cover %}<img src="{{ url_for('main.book_cover',book_id=book.id,v=book.cover.version) }}" alt="Bìa {{ book.title }}">{% else %}<span class="material-symbols-outlined">menu_book</span>{% endif %}</div><div><span class="eyebrow">{{ book.genre or 'Danh mục thư viện' }}</span><h1>{{ book.title }}</h1><p class="detail-author">{{ book.author }}</p><span class="badge badge-{{ 'success' if book.available else 'warn' }}">{{ book.available }} / {{ book.quantity }} bản sẵn sàng</span><dl class="book-metadata"><dt>ISBN</dt><dd>{{ book.isbn }}</dd><dt>Nhà xuất bản</dt><dd>{{ book.info.publisher if book.info and book.info.publisher else 'Chưa cập nhật' }}</dd><dt>Năm xuất bản</dt><dd>{{ book.info.year if book.info and book.info.year else '–' }}</dd><dt>Số trang</dt><dd>{{ book.info.pages if book.info and book.info.pages else '–' }}</dd><dt>Ngôn ngữ</dt><dd>{{ book.info.language if book.info and book.info.language else '–' }}</dd></dl><div class="detail-actions" id="borrowAction{{ book.id }}">{% if is_staff %}<a class="btn btn-primary" href="{{ url_for('features.edit_book',book_id=book.id) }}">Chỉnh sửa sách &amp; đọc thử</a>{% elif current_user %}{% if active %}<a class="btn" href="{{ url_for('circulation.home') }}">Đang mượn · Xem QR trả sách</a>{% else %}<form method="post" action="{{ url_for('circulation.quick',book_id=book.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-primary" {% if book.available<1 %}disabled{% endif %}>Mượn nhanh</button></form>{% if book.available<=queue_total or queue_position %}<form method="post" action="{{ url_for('circulation.reserve',book_id=book.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn" {% if queue_position %}disabled{% endif %}>{{ 'Đã đặt chỗ' if queue_position else 'Đặt chỗ vào hàng đợi' }}</button></form>{% endif %}{% endif %}{% else %}<a class="btn btn-primary" href="/login">Đăng nhập để mượn</a>{% endif %}{% if book.sample_pages %}<a class="btn" href="#reading-sample">Đọc thử {{ book.sample_pages|sum(attribute='page_count') }} trang</a>{% endif %}</div></div></section>
+<section class="flow-card"><h2>Hàng đợi đặt chỗ</h2><p>{{ queue_total }} độc giả đang đặt chỗ</p>{% if queue_position %}<p class="queue-position">Bạn ở vị trí <strong>{{ queue_position }}</strong>. {{ 'Đã có bản dành cho lượt của bạn — chọn Mượn nhanh để lập phiếu.' if queue_position<=book.available else 'Hãy quay lại kiểm tra khi sách được trả về.' }}</p>{% endif %}</section><section class="card"><h2>Giới thiệu cuốn sách</h2><p class="book-description">{{ book.info.description if book.info and book.info.description else 'Thư viện chưa bổ sung phần giới thiệu cho cuốn sách này.' }}</p></section>
+<section class="card reading-sample" id="reading-sample" aria-labelledby="sample-heading">
+  <div class="sample-heading">
+    <div>
+      <span class="eyebrow">Trích đoạn</span>
+      <h2 id="sample-heading">Đọc thử</h2>
+    </div>
+    {% if book.sample_pages %}
+    <p>{{ book.sample_pages|sum(attribute='page_count') }} trang</p>
+    {% endif %}
+  </div>
+  {% if book.sample_pages %}
+  <div class="sample-reader">
+    {% for page in book.sample_pages %}
+    {% set sample_url = url_for('features.sample_image', page_id=page.id) %}
+    <figure class="sample-entry">
+      {% if page.mimetype == 'application/pdf' %}
+      <figcaption class="sample-document">
+        <span>PDF · {{ page.page_count }} trang</span>
+        <a href="{{ sample_url }}" target="_blank" rel="noopener">
+          Mở PDF <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+        </a>
+      </figcaption>
+      <iframe class="sample-pdf" src="{{ sample_url }}#page=1&amp;view=Fit&amp;navpanes=0" title="Đọc thử {{ book.title }} (PDF {{ loop.index }})" loading="lazy"></iframe>
+      {% else %}
+      <img src="{{ sample_url }}" alt="Trang đọc thử {{ page.position }} – {{ book.title }}" loading="lazy" decoding="async">
+      <figcaption class="sample-image-caption">Trang {{ page.position }}</figcaption>
+      {% endif %}
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="hint">Chưa có bản đọc thử cho cuốn sách này.</p>
+  {% endif %}
+</section>
+<section class="flow-card"><h2>Sách gợi ý</h2><p class="flow-muted">Ưu tiên sách cùng thể loại hoặc tác giả.</p><div class="flow-recommendations">{% for other in recommendations %}<a href="{{ url_for('features.detail',book_id=other.id) }}"><small>{{ other.genre or 'Tổng hợp' }}</small><strong>{{ other.title }}</strong><small>{{ other.author }}</small></a>{% endfor %}</div></section>{% endblock %}

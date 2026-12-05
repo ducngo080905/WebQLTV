@@ -1,0 +1,34 @@
+.notice-page { max-width: 760px; margin: 0 auto; }
+.notice-page > h2 { margin-bottom: 14px; }
+.notice-page textarea, .notice-edit textarea { display: block; width: 100%; margin-top: 6px; }
+.notice-controls, .notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+.notice-controls label { display: grid; gap: 4px; min-width: 0; }
+.notice-controls fieldset { border: 0; min-width: 0; }
+.notice-controls legend { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.notice-expiry { display: flex; flex-wrap: wrap; gap: 8px; }
+.notice-expiry input[name=expiry_time] { width: 90px; }
+.notice-controls input { max-width: 100%; }
+.notice-controls input[type=color] { width: 56px; height: 38px; padding: 3px; }
+.notice-controls small { color: var(--muted); }
+.notice-demo { margin-top: 14px; }
+.notice-demo .notice-ticker { margin-top: 6px; border-radius: 8px; }
+.notice-demo output, .notice-history-row p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.notice-history-row { border-top: 1px solid #e7eaf5; margin-top: 12px; padding-top: 12px; }
+.notice-edit {
+  width: min(580px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 20px;
+  border: 1px solid #e7eaf5;
+  border-radius: 14px;
+  color: var(--text);
+  background: white;
+}
+.notice-edit::backdrop { background: #131b2e66; }
+.notice-edit h3 { margin-bottom: 12px; }

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Soạn thông báo – Quản trị{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='announcements.css') }}">
+{% endblock %}
+{% block content %}
+{% macro notice_form(prefix, item, submitted=false) %}
+  {% set end = item.expires_at + notice_offset if item and item.expires_at else none %}
+  {% set fields = request.form if submitted else {} %}
+  <form method="post" data-notice-form {% if prefix == 'new' %}data-refresh="noticeHistory"{% endif %} action="{{ url_for('messages.compose') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if prefix == 'edit' %}<input type="hidden" name="edit" value="{{ item.id if item else '' }}">{% endif %}
+    {% if submitted and error %}<p class="alert alert-danger" role="alert" data-notice-error>{{ error }}</p>{% endif %}
+    <label for="{{ prefix }}-body">Nội dung thông báo</label>
+    <textarea id="{{ prefix }}-body" name="body" rows="4" maxlength="5000" required placeholder="Nhập nội dung sẽ chạy trên đầu trang...">{{ fields.get('body', item.body if item else '') }}</textarea>
+    <div class="notice-controls">
+      <label>Màu chữ <input name="color" type="color" value="{{ fields.get('color', item.color if item else '#1b3885') }}"></label>
+      <fieldset>
+        <legend>Tự tắt lúc</legend>
+        <div class="notice-expiry">
+          <input aria-label="Ngày tự tắt" name="expiry_date" type="date" value="{{ fields.get('expiry_date', end.strftime('%Y-%m-%d') if end else '') }}">
+          <input aria-label="Giờ tự tắt (HH:MM)" name="expiry_time" type="text" placeholder="HH:MM" maxlength="5"
+                 pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]" value="{{ fields.get('expiry_time', end.strftime('%H:%M') if end else '') }}">
+        </div>
+        <small>Để trống nếu muốn hiển thị đến khi xóa.</small>
+      </fieldset>
+    </div>
+    <div class="notice-demo">
+      <label for="{{ prefix }}-preview">Xem trước</label>
+      <div class="notice-ticker">
+        <span class="material-symbols-outlined" aria-hidden="true">campaign</span>
+        <output id="{{ prefix }}-preview" class="notice-ticker-window">Nội dung sẽ xuất hiện ở đây.</output>
+      </div>
+    </div>
+    <div class="notice-actions">
+      <button class="btn btn-primary">{{ 'Lưu thay đổi' if prefix == 'edit' else 'Đăng thông báo' }}</button>
+      {% if prefix == 'edit' %}<button type="button" class="btn" data-close-edit>Hủy</button>{% endif %}
+    </div>
+  </form>
+{% endmacro %}
+<div class="notice-page">
+  <h2>Thông báo người dùng</h2>
+  <section class="card">{{ notice_form('new', none, request.method == 'POST' and not editing) }}</section>
+  <dialog id="noticeEdit" class="notice-edit" aria-labelledby="noticeEditTitle" {% if editing %}data-open{% endif %}>
+    <h3 id="noticeEditTitle">Chỉnh sửa thông báo</h3>
+    {{ notice_form('edit', editing, request.method == 'POST' and editing) }}
+  </dialog>
+
+  <section class="card" id="noticeHistory">
+    <h3>Lịch sử thông báo</h3>
+    {% for item in items %}
+    <article class="notice-history-row">
+      <p>{{ item.body }}</p>
+      <div class="hint">
+        {{ 'Đã tự tắt' if item.expires_at and item.expires_at <= now else 'Đang hiển thị' }}
+        {% if item.expires_at %} · Mốc tự tắt {{ (item.expires_at + notice_offset).strftime('%d/%m/%Y %H:%M') }}{% endif %}
+      </div>
+      <div class="notice-actions">
+        {% set end = item.expires_at + notice_offset if item.expires_at else none %}
+        <a class="btn btn-sm" href="{{ url_for('messages.compose', edit=item.id) }}"
+           data-edit='{{ {"edit": item.id, "body": item.body, "color": item.color,
+                         "expiry_date": end.strftime("%Y-%m-%d") if end else "",
+                         "expiry_time": end.strftime("%H:%M") if end else ""} | tojson }}'>Chỉnh sửa</a>
+        <form method="post" data-refresh="noticeHistory" action="{{ url_for('messages.delete_announcement', item_id=item.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-danger btn-sm">Xóa</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+    {% for reminder in reminders %}
+    <article class="notice-history-row">
+      <p>Hạn trả sách · {{ reminder.book_title }} · {{ reminder.due_date.strftime('%d/%m/%Y') }}</p>
+      <div class="hint">{{ reminder.user.email }} · Nhắc hạn tự động</div>
+      <form method="post" data-refresh="noticeHistory" action="{{ url_for('messages.delete_due_reminder', item_id=reminder.id) }}" class="notice-actions">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-danger btn-sm">Xóa</button>
+      </form>
+    </article>
+    {% endfor %}
+    {% if not items and not reminders %}<p class="hint">Chưa có thông báo.</p>{% endif %}
+  </section>
+</div>
+<script src="{{ url_for('static', filename='announcements.js') }}" defer></script>
+{% endblock %}
